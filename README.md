@@ -5,6 +5,8 @@ Cooperativa 5 de Julio R.L.
 
 Se abre directamente en el navegador: no necesita servidor ni build.
 
+**Versión en línea:** https://jadatorin.github.io/GenPrecios/
+
 ## Uso
 
 1. Abrir `generador_habladores.html` en el navegador (doble clic alcanza).
