@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de Habladores - Cooperativa 5 de Julio R.L.</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
+    margin: 0;
+    padding: 20px;
+  }
+  .panel-control {
+    max-width: 900px;
+    margin: 0 auto 20px auto;
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  h2 { margin-top: 0; color: #222; }
+  .instrucciones { font-size: 14px; color: #555; margin-bottom: 15px; line-height: 1.5; }
+  .fila-input {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .fila-input span {
+    width: 25px;
+    font-weight: bold;
+    line-height: 32px;
+    color: #666;
+  }
+  input[type="text"], input[type="number"] {
+    padding: 6px 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    font-size: 14px;
+  }
+  input.prod { flex: 3; text-transform: uppercase; }
+  input.prec { flex: 1; }
+  input.invalido {
+    border-color: #dc3545;
+    background: #fff5f5;
+  }
+  .botones {
+    margin-top: 15px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 5px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-imprimir { background: #198754; color: white; }
+  .btn-limpiar { background: #dc3545; color: white; }
+  .btn-pegar { background: #0d6efd; color: white; }
+  .btn-agregar { background: #6f42c1; color: white; }
+  .estado {
+    min-height: 18px;
+    margin: 8px 0 0 0;
+    font-size: 13px;
+    color: #198754;
+  }
+
+  /* Hojas de impresión (Carta Horizontal: 27.94cm x 21.59cm) */
+  .hoja-carta {
+    box-sizing: border-box;
+    width: max-content;
+    margin: 0 auto 20px auto;
+    background: white;
+    display: grid;
+    grid-template-columns: repeat(4, 6.7cm);
+    grid-auto-rows: 6.7cm;
+    border-top: 1.5px solid #000;
+    border-left: 1.5px solid #000;
+  }
+  .etiqueta.oculta,
+  .hoja-carta.oculta { display: none; }
+  .etiqueta {
+    width: 6.7cm;
+    height: 6.7cm;
+    box-sizing: border-box;
+    border-right: 1.5px solid #000;
+    border-bottom: 1.5px solid #000;
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+  }
+  .header-etiqueta {
+    display: flex;
+    align-items: center;
+    height: 1.6cm;
+  }
+  .header-etiqueta img {
+    max-height: 1.55cm;
+    max-width: 1.9cm;
+    object-fit: contain;
+  }
+  .nombre-producto {
+    font-size: 14.5pt;
+    font-weight: bold;
+    text-align: center;
+    line-height: 1.15;
+    max-height: 2.3cm;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-transform: uppercase;
+  }
+  .precio-producto {
+    font-size: 23pt;
+    font-weight: 900;
+    text-align: center;
+    line-height: 1.1;
+    padding-bottom: 4px;
+  }
+  .aviso-vacio {
+    max-width: 26.8cm;
+    margin: 0 auto;
+    padding: 40px 20px;
+    text-align: center;
+    color: #777;
+    font-size: 15px;
+  }
+
+  /* Reglas exclusivas al momento de imprimir */
+  @media print {
+    @page {
+      size: letter landscape;
+      margin: 0.4cm;
+    }
+    body {
+      background: white;
+      padding: 0;
+      margin: 0;
+    }
+    .panel-control { display: none; }
+    .aviso-vacio { display: none !important; }
+    .hoja-carta {
+      margin: 0;
+      box-shadow: none;
+    }
+    .hoja-carta.salto {
+      break-after: page;
+      page-break-after: always;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="panel-control">
+  <h2>Generador de Habladores (12 por hoja)</h2>
+  <p class="instrucciones">
+    1. Guarda el logotipo de la cooperativa en esta misma carpeta con el nombre <b>logo.png</b>.<br>
+    2. Escribe los productos y sus precios (o usa el botón para pegar directamente desde Excel).<br>
+    &nbsp;&nbsp;&nbsp;Precios aceptados: <b>985</b>, <b>985,00</b>, <b>1.234,56</b> o <b>Bs. 985</b>.<br>
+    3. Cada 12 productos forman una hoja. Usa <b>Agregar 12 filas</b> para seguir cargando.<br>
+    4. Los datos se guardan solos en este navegador; no viajan a otra computadora.<br>
+    5. Haz clic en <b>Imprimir / Guardar PDF</b> y verifica que el diseño esté en <b>Horizontal</b> y escala al <b>100%</b>.
+  </p>
+
+  <div id="formulario"></div>
+
+  <div class="botones">
+    <button class="btn-imprimir" onclick="imprimir()">🖨️ Imprimir / Guardar PDF</button>
+    <button class="btn-agregar" onclick="agregarHoja()">＋ Agregar 12 filas</button>
+    <button class="btn-pegar" onclick="pegarDesdeExcel()">📋 Pegar filas de Excel</button>
+    <button class="btn-limpiar" onclick="limpiarTodo()">🗑️ Limpiar todo</button>
+  </div>
+  <p class="estado" id="estado" aria-live="polite"></p>
+</div>
+
+<div class="aviso-vacio" id="aviso-vacio">Escribí al menos un producto para ver la vista previa.</div>
+<div id="vista-previa"></div>
+
+<script src="precios.js"></script>
+<script src="datos.js"></script>
+<script>
+  if (typeof Precios === 'undefined' || typeof Datos === 'undefined') {
+    document.body.innerHTML = '<div style="max-width:600px;margin:40px auto;font-family:Arial,sans-serif;background:#fff3cd;border:1px solid #e0b800;padding:20px;border-radius:8px;"><h2>Faltan archivos de la aplicación</h2><p>Copiá <b>precios.js</b> y <b>datos.js</b> junto a <b>generador_habladores.html</b> y volvé a abrir la página.</p></div>';
+    throw new Error('faltan precios.js o datos.js');
+  }
+
+  const formDiv = document.getElementById('formulario');
+  const vistaDiv = document.getElementById('vista-previa');
+  const avisoVacio = document.getElementById('aviso-vacio');
+  const estado = document.getElementById('estado');
+
+  const POR_HOJA = Datos.POR_HOJA;
+  const MIN_FILAS = POR_HOJA;
+
+  let totalFilas = 0;
+  let hojasCreadas = 0;
+  let temporizadorGuardado = null;
+  let temporizadorEstado = null;
+
+  function crearFila(i) {
+    const fila = document.createElement('div');
+    fila.className = 'fila-input';
+    fila.innerHTML = `
+      <span>${i + 1}.</span>
+      <input type="text" class="prod" id="prod-${i}" aria-label="Producto ${i + 1}" placeholder="Nombre del producto (ej. ARROZ PRIMOR 1 KG)" oninput="actualizar()">
+      <input type="text" class="prec" id="prec-${i}" inputmode="decimal" aria-label="Precio del producto ${i + 1}" placeholder="Precio (ej. 985,00)" oninput="actualizar()">
+    `;
+    return fila;
+  }
+
+  function asegurarFilas(cantidad) {
+    const objetivo = Math.max(MIN_FILAS, Math.ceil(cantidad / POR_HOJA) * POR_HOJA);
+    while (totalFilas < objetivo) {
+      formDiv.appendChild(crearFila(totalFilas));
+      totalFilas++;
+    }
+  }
+
+  function crearHoja(pagina) {
+    const hoja = document.createElement('div');
+    hoja.className = 'hoja-carta';
+
+    for (let slot = 0; slot < POR_HOJA; slot++) {
+      const i = pagina * POR_HOJA + slot;
+      const etiqueta = document.createElement('div');
+      etiqueta.className = 'etiqueta oculta';
+      etiqueta.id = `etiqueta-${i}`;
+      etiqueta.innerHTML = `
+        <div class="header-etiqueta">
+          <img src="logo.png" alt="Logo" onerror="this.style.display='none'">
+        </div>
+        <div class="nombre-producto" id="v-prod-${i}"></div>
+        <div class="precio-producto" id="v-prec-${i}"></div>
+      `;
+      hoja.appendChild(etiqueta);
+    }
+    return hoja;
+  }
+
+  function renderizarHojas() {
+    const cantidad = Datos.contarPaginas(totalFilas, POR_HOJA);
+    if (cantidad === hojasCreadas) return;
+
+    vistaDiv.innerHTML = '';
+    for (let pagina = 0; pagina < cantidad; pagina++) {
+      vistaDiv.appendChild(crearHoja(pagina));
+    }
+    hojasCreadas = cantidad;
+  }
+
+  function marcarHojas() {
+    const hojas = Array.from(vistaDiv.querySelectorAll('.hoja-carta'));
+    const visibles = [];
+
+    for (const hoja of hojas) {
+      const vacia = hoja.querySelectorAll('.etiqueta:not(.oculta)').length === 0;
+      hoja.classList.toggle('oculta', vacia);
+      if (!vacia) visibles.push(hoja);
+    }
+
+    for (const hoja of hojas) hoja.classList.remove('salto');
+    visibles.forEach((hoja, indice) => {
+      if (indice < visibles.length - 1) hoja.classList.add('salto');
+    });
+  }
+
+  function actualizar() {
+    renderizarHojas();
+
+    let filasConDatos = 0;
+    for (let i = 0; i < totalFilas; i++) {
+      const inputProducto = document.getElementById(`prod-${i}`);
+      const inputPrecio = document.getElementById(`prec-${i}`);
+      const etiqueta = document.getElementById(`etiqueta-${i}`);
+
+      const producto = inputProducto.value.trim();
+      const precioCrudo = inputPrecio.value.trim();
+      const tieneDatos = producto !== '' || precioCrudo !== '';
+
+      etiqueta.classList.toggle('oculta', !tieneDatos);
+      if (tieneDatos) filasConDatos++;
+
+      const resultado = Precios.parsePrecio(precioCrudo);
+      const invalido = precioCrudo !== '' && !resultado.ok && resultado.reason !== 'vacio';
+      inputPrecio.classList.toggle('invalido', invalido);
+      inputPrecio.setAttribute('aria-invalid', invalido ? 'true' : 'false');
+      inputPrecio.title = invalido ? 'Precio no reconocido. Usá 985 o 1.234,56' : '';
+
+      document.getElementById(`v-prod-${i}`).textContent = producto;
+      document.getElementById(`v-prec-${i}`).textContent = Precios.formatearPrecio(precioCrudo);
+    }
+
+    marcarHojas();
+    avisoVacio.style.display = filasConDatos === 0 ? 'block' : 'none';
+    vistaDiv.style.display = filasConDatos === 0 ? 'none' : '';
+    guardar();
+  }
+
+  function instantanea() {
+    const filas = [];
+    for (let i = 0; i < totalFilas; i++) {
+      filas.push({
+        nombre: document.getElementById(`prod-${i}`).value,
+        precio: document.getElementById(`prec-${i}`).value,
+      });
+    }
+    return Datos.recortarVacias(filas, MIN_FILAS);
+  }
+
+  function guardar() {
+    clearTimeout(temporizadorGuardado);
+    temporizadorGuardado = setTimeout(() => {
+      try {
+        localStorage.setItem(Datos.CLAVE, Datos.serializar(instantanea()));
+        mostrarEstado('Guardado ✓', 1500);
+      } catch (error) {
+        mostrarEstado('No se pudo guardar en este navegador', 4000);
+      }
+    }, 300);
+  }
+
+  function mostrarEstado(texto, milisegundos) {
+    estado.textContent = texto;
+    clearTimeout(temporizadorEstado);
+    temporizadorEstado = setTimeout(() => { estado.textContent = ''; }, milisegundos);
+  }
+
+  function cargar() {
+    let crudo = null;
+    try {
+      crudo = localStorage.getItem(Datos.CLAVE);
+    } catch (error) {
+      return;
+    }
+
+    const productos = Datos.deserializar(crudo);
+    if (!productos) return;
+
+    asegurarFilas(productos.length);
+    productos.forEach((item, i) => {
+      const inputProducto = document.getElementById(`prod-${i}`);
+      const inputPrecio = document.getElementById(`prec-${i}`);
+      if (!inputProducto || !inputPrecio) return;
+      inputProducto.value = item.nombre;
+      inputPrecio.value = item.precio;
+    });
+  }
+
+  function agregarHoja() {
+    asegurarFilas(totalFilas + POR_HOJA);
+    actualizar();
+  }
+
+  function imprimir() {
+    const invalidos = document.querySelectorAll('input.prec.invalido').length;
+    if (invalidos > 0) {
+      const mensaje = `Hay ${invalidos} precio(s) con un formato que no se pudo interpretar.\nSe van a imprimir vacíos.\n\n¿Querés continuar?`;
+      if (!confirm(mensaje)) return;
+    }
+    window.print();
+  }
+
+  function limpiarTodo() {
+    for (let i = 0; i < totalFilas; i++) {
+      document.getElementById(`prod-${i}`).value = '';
+      document.getElementById(`prec-${i}`).value = '';
+    }
+    actualizar();
+  }
+
+  async function pegarDesdeExcel() {
+    const texto = prompt("Copia 2 columnas (Producto y Precio) desde Excel y pégalas aquí (todas las filas que quieras):");
+    if (!texto) return;
+
+    const filas = texto.trim().split(/\r?\n/).filter((linea) => linea.trim() !== '');
+    if (filas.length === 0) return;
+
+    asegurarFilas(filas.length);
+    filas.forEach((linea, i) => {
+      const cols = linea.split('\t');
+      const inputProducto = document.getElementById(`prod-${i}`);
+      const inputPrecio = document.getElementById(`prec-${i}`);
+      if (!inputProducto || !inputPrecio) return;
+      if (cols[0] && cols[0].trim()) inputProducto.value = cols[0].trim();
+      if (cols[1] && cols[1].trim()) inputPrecio.value = cols[1].trim();
+    });
+    actualizar();
+  }
+
+  asegurarFilas(MIN_FILAS);
+  cargar();
+  actualizar();
+</script>
+
+</body>
+</html>
